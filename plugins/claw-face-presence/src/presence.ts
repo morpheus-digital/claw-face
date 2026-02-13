@@ -4,34 +4,23 @@ import { promises as fs } from "node:fs";
 import type { OpenClawPluginApi } from "openclaw/plugin-sdk";
 
 const VALID_EXPRESSIONS = new Set([
-  // Canonical (OLED eye presets)
-  "normal",
+  "neutral",
   "happy",
   "sad",
   "angry",
   "surprised",
-  "suspicious",
-  "cute",
-  "tired",
-  "wonder",
-  "upset",
-  "confused",
-  "scared",
   "sleepy",
-  "glee",
-  "skeptic",
-  // Compat aliases (mapped client-side)
-  "neutral",
+  "wink",
   "love",
+  "talking",
   "focused",
   "thinking",
-  "excited",
-  "glitch",
-  "smug",
-  "sleep",
-  "wink",
-  "talking",
   "typing",
+  "excited",
+  "smug",
+  "confused",
+  "glitch",
+  "sleep",
 ]);
 
 type PresenceConfig = {
@@ -83,9 +72,20 @@ function truncate(s: string, maxLen: number): string {
 async function atomicWrite(filePath: string, contents: string): Promise<void> {
   const dir = path.dirname(filePath);
   await fs.mkdir(dir, { recursive: true });
-  const tmp = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  const tmp = path.join(dir, `.claw-presence.${process.pid}.${Date.now()}.tmp`);
   await fs.writeFile(tmp, contents, "utf8");
-  await fs.rename(tmp, filePath);
+  try {
+    await fs.rename(tmp, filePath);
+  } catch {
+    // Rename can fail with ENOENT on some FS/race conditions.
+    // Fallback: direct (non-atomic) write is fine for these small polling files.
+    try {
+      await fs.writeFile(filePath, contents, "utf8");
+    } finally {
+      // Always clean up the orphaned temp file
+      await fs.unlink(tmp).catch(() => {});
+    }
+  }
 }
 
 function sessionKeyFromCtx(ctx: any): string {
@@ -99,9 +99,9 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
   const rawCfg = (api.pluginConfig || {}) as Record<string, unknown>;
 
   const cfg: PresenceConfig = {
-    idleExpression: str(rawCfg.idleExpression, "normal"),
-    busyExpression: str(rawCfg.busyExpression, "normal"),
-    errorExpression: str(rawCfg.errorExpression, "scared"),
+    idleExpression: str(rawCfg.idleExpression, "neutral"),
+    busyExpression: str(rawCfg.busyExpression, "neutral"),
+    errorExpression: str(rawCfg.errorExpression, "confused"),
     autoCycleIdle: bool(rawCfg.autoCycleIdle, true),
     autoCycleBusy: bool(rawCfg.autoCycleBusy, false),
     idleDelayMs: Math.max(0, Math.floor(num(rawCfg.idleDelayMs, 1500))),
@@ -111,9 +111,9 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
     commandPath: expandHome(str(rawCfg.commandPath, "~/.config/claw-face/command.json")),
   };
 
-  if (!VALID_EXPRESSIONS.has(cfg.idleExpression)) cfg.idleExpression = "normal";
-  if (!VALID_EXPRESSIONS.has(cfg.busyExpression)) cfg.busyExpression = "normal";
-  if (!VALID_EXPRESSIONS.has(cfg.errorExpression)) cfg.errorExpression = "scared";
+  if (!VALID_EXPRESSIONS.has(cfg.idleExpression)) cfg.idleExpression = "neutral";
+  if (!VALID_EXPRESSIONS.has(cfg.busyExpression)) cfg.busyExpression = "neutral";
+  if (!VALID_EXPRESSIONS.has(cfg.errorExpression)) cfg.errorExpression = "confused";
 
   const activeRuns = new Set<string>();
   const toolCounts = new Map<string, number>();
@@ -231,7 +231,7 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
     try {
       sequenceSeq += 1;
       await writeCommand({
-        expression: "scared",
+        expression: "confused",
         auto_cycle: false,
         intensity: 1.0,
         sequence: "error_pulse",
@@ -280,7 +280,7 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
     clearIdleTimer();
     clearErrorHold();
     try {
-      await writeCommand({ expression: "skeptic", auto_cycle: false, intensity: 0.7 });
+      await writeCommand({ expression: "thinking", auto_cycle: false, intensity: 0.7 });
       await writeStatus("Thinking...");
     } catch (err) {
       noteIoError(err);
@@ -316,7 +316,7 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
     clearIdleTimer();
     clearErrorHold();
     try {
-      await writeCommand({ expression: "suspicious", auto_cycle: false, intensity: 1.0 });
+      await writeCommand({ expression: "focused", auto_cycle: false, intensity: 1.0 });
       await writeStatus(`Tool: ${tool}`);
     } catch (err) {
       noteIoError(err);

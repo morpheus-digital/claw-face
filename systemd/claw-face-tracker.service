@@ -5,7 +5,7 @@ After=graphical-session.target claw-face-idle.service
 [Service]
 Type=simple
 ExecStart=/usr/bin/python3 -m claw_face.face_tracker --device 0 --interval 0.15 --scale 0.5
-Environment=PYTHONPATH=/home/james/Projects/claw-face/src
+Environment=PYTHONPATH=/home/morpheus/Projects/claw-face/src
 Restart=on-failure
 RestartSec=5
 

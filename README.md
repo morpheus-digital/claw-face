@@ -28,14 +28,9 @@ An animated dot-matrix LED face display for James Claw — white dots on black, 
 
 ## Installation
 
-### Quick Start
+See [DEPLOY.md](DEPLOY.md) for complete installation and deployment instructions.
 
-```bash
-cd ~/Projects/claw-face
-PYTHONPATH=src python3 -m claw_face.main
-```
-
-### Proper Install
+Quick start for development:
 
 ```bash
 cd ~/Projects/claw-face

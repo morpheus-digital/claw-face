@@ -6,11 +6,11 @@ After=graphical-session.target
 Type=oneshot
 Environment=DISPLAY=:0
 Environment=WAYLAND_DISPLAY=wayland-0
-Environment=XDG_RUNTIME_DIR=/run/user/1000
-Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Environment=XDG_RUNTIME_DIR=/run/user/30033
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/30033/bus
 
 # Set Claw Face to sleepy
-ExecStart=/usr/bin/python3 /home/james/Projects/claw-face/skills/openclaw-claw-face/scripts/claw_face_cmd.py --expression sleepy --status "Good night..."
+ExecStart=/usr/bin/python3 /home/morpheus/Projects/claw-face/skills/openclaw-claw-face/scripts/claw_face_cmd.py --expression sleepy --status "Good night..."
 
 # Wait 3 seconds for status to show
 ExecStart=/usr/bin/sleep 3

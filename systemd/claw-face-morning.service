@@ -6,8 +6,8 @@ After=graphical-session.target
 Type=oneshot
 Environment=DISPLAY=:0
 Environment=WAYLAND_DISPLAY=wayland-0
-Environment=XDG_RUNTIME_DIR=/run/user/1000
-Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Environment=XDG_RUNTIME_DIR=/run/user/30033
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/30033/bus
 
 # Wake display - deactivate screensaver (prefix with - to not abort on failure)
 ExecStart=-/usr/bin/gdbus call --session --dest org.gnome.ScreenSaver --object-path /org/gnome/ScreenSaver --method org.gnome.ScreenSaver.SetActive false
@@ -22,7 +22,7 @@ ExecStart=/usr/bin/systemctl --user restart claw-face-idle.service
 ExecStart=/usr/bin/sleep 3
 
 # Set happy expression
-ExecStart=/usr/bin/python3 /home/james/Projects/claw-face/skills/openclaw-claw-face/scripts/claw_face_cmd.py --expression happy --status "Good morning!"
+ExecStart=/usr/bin/python3 /home/morpheus/Projects/claw-face/skills/openclaw-claw-face/scripts/claw_face_cmd.py --expression happy --status "Good morning!"
 
 [Install]
 WantedBy=default.target
