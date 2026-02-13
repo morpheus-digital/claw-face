@@ -198,7 +198,15 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
       return;
     }
     clearIdleTimer();
-    idleTimer = setTimeout(() => void goIdle(reason), cfg.idleDelayMs);
+    idleTimer = setTimeout(() => {
+      // Safety: if this timer fires, no agent cancelled it, so force-clear stale state
+      if (activeRuns.size > 0 || toolCounts.size > 0) {
+        api.logger.info(`claw-face-presence: scheduleIdle safety-clear activeRuns=[${[...activeRuns].join(", ")}] toolCounts=${toolCounts.size}`);
+        activeRuns.clear();
+        toolCounts.clear();
+      }
+      void goIdle(reason);
+    }, cfg.idleDelayMs);
   }
 
   async function goBusy(status: string): Promise<void> {
@@ -214,8 +222,14 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
 
   async function goIdle(reason: string): Promise<void> {
     clearIdleTimer();
-    if (busyNow()) return;
-    if (Date.now() < errorUntilMs) return;
+    if (busyNow()) {
+      api.logger.info(`claw-face-presence: goIdle(${reason}) bailed — busyNow=true activeRuns=[${[...activeRuns].join(", ")}] toolCounts=${JSON.stringify([...toolCounts.entries()])}`);
+      return;
+    }
+    if (Date.now() < errorUntilMs) {
+      api.logger.info(`claw-face-presence: goIdle(${reason}) bailed — errorHold active`);
+      return;
+    }
     try {
       await writeCommand({ expression: cfg.idleExpression, auto_cycle: cfg.autoCycleIdle, intensity: 0.2 });
       await writeStatus("Ready");
@@ -277,6 +291,7 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
   api.on("before_agent_start", async (_event, ctx) => {
     const sk = sessionKeyFromCtx(ctx);
     activeRuns.add(sk);
+    api.logger.info(`claw-face-presence: before_agent_start sk=${sk} activeRuns.size=${activeRuns.size} keys=[${[...activeRuns].join(", ")}]`);
     clearIdleTimer();
     clearErrorHold();
     try {
@@ -289,8 +304,9 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
 
   api.on("agent_end", async (event, ctx) => {
     const sk = sessionKeyFromCtx(ctx);
-    activeRuns.delete(sk);
+    const deleted = activeRuns.delete(sk);
     toolCounts.delete(sk);
+    api.logger.info(`claw-face-presence: agent_end sk=${sk} deleted=${deleted} activeRuns.size=${activeRuns.size} keys=[${[...activeRuns].join(", ")}]`);
 
     const ok = Boolean((event as any)?.success);
     if (!ok) {
