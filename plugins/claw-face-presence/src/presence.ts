@@ -194,6 +194,8 @@ export function registerClawFacePresence(api: OpenClawPluginApi): void {
 
   function scheduleIdle(reason: string): void {
     if (cfg.idleDelayMs === 0) {
+      activeRuns.clear();
+      toolCounts.clear();
       void goIdle(reason);
       return;
     }
