@@ -176,7 +176,7 @@ def run_tracker(device: int = 0, interval: float = 0.15,
     NO_FACE_THRESHOLD = 8  # frames without face before clearing look
     tracking_active = False  # whether we're currently tracking someone
     last_seen_time = 0.0     # timestamp of last face detection
-    GREETING_COOLDOWN = 300  # seconds (5 min) before showing greeting again
+    GREETING_COOLDOWN = 3600  # seconds (1 hour) before showing greeting again
 
     try:
         while running:
